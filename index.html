@@ -958,14 +958,31 @@
   </style>
 </head>
 <body>
+  <!-- BM-500 Start-Logo (1,5 Sekunden) + App-Installation -->
+  <div id="bmSplash" style="position:fixed;inset:0;z-index:99999;background:#14532d;display:flex;align-items:center;justify-content:center;transition:opacity 0.4s ease;">
+    <img src="icon.jpeg" alt="BM-500" style="width:200px;height:200px;object-fit:contain;">
+  </div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+    setTimeout(function() {
+      var s = document.getElementById('bmSplash');
+      if (s) {
+        s.style.opacity = '0';
+        setTimeout(function() { s.remove(); }, 400);
+      }
+    }, 1500);
+  </script>
+
   <div class="app-container">
 
     <!-- 1. HEADER -->
     <header class="app-header">
       <div class="header-top">
         <div>
-          <h1 class="header-title">Badminton Sensormatte</h1>
-          <p class="header-subtitle">Bodenkontaktzeit-Analyse • XIAO ESP32-S3</p>
+          <h1 class="header-title">BM-500</h1>
+          <p class="header-subtitle">Badminton Sensormatte • Bodenkontaktzeit-Analyse • XIAO ESP32-S3</p>
         </div>
       </div>
 
@@ -1219,8 +1236,8 @@
 
   <!-- FOOTER MIT DEZENTER BADMINTON-SILHOUETTE -->
   <footer class="app-footer">
-    <img src="silhouette.png" alt="Badminton Silhouette" class="footer-silhouette" onerror="this.style.display='none'">
-    <p class="footer-note">Badminton Sensormatte • 12-Bit ADC Bodenkontaktzeit-Analyse • XIAO ESP32-S3</p>
+    <img src="silhouette.png" alt="Badminton Ausfallschritt" class="footer-silhouette" onerror="this.style.display='none'">
+    <p class="footer-note">BM-500 • 12-Bit ADC Bodenkontaktzeit-Analyse • XIAO ESP32-S3</p>
   </footer>
 
   <!-- BESTÄTIGUNGS-MODAL -->
