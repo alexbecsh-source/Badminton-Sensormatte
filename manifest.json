@@ -3,8 +3,8 @@
   "short_name": "BM-500",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#124e2a",
-  "theme_color": "#14532d",
+  "background_color": "#14502A",
+  "theme_color": "#14502A",
   "icons": [
     {
       "src": "icon.jpeg",
