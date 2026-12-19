@@ -1,218 +1,67 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Badminton Sensormatte • XIAO ESP32-S3</title>
-  <style>
-    /* ==========================================================================
-       Design Tokens & Basis-Styling (100% Offline, keine externen CDNs)
-       ========================================================================== */
-    :root {
-      --bg-app: #f4f7f5;
-      --bg-card: #ffffff;
-      --bg-subtle: #edf3ef;
-      --bg-ref: #f0f7f2;
-      --green-dark: #14532d;
-      --green-main: #166534;
-      --green-mid: #15803d;
-      --green-accent: #16a34a;
-      --green-soft: #dcfce7;
-      --red-main: #dc2626;
-      --red-dark: #b91c1c;
-      --red-soft: #fee2e2;
-      --amber-main: #d97706;
-      --amber-soft: #fef3c7;
-      --text-primary: #111827;
-      --text-secondary: #4b5563;
-      --text-muted: #6b7280;
-      --border-color: #e2ebe5;
-      --radius-card: 14px;
-      --radius-btn: 11px;
-      --shadow-card: 0 4px 16px rgba(20, 83, 45, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      font-family: var(--font-sans);
-      background-color: var(--bg-app);
-      color: var(--text-primary);
-      line-height: 1.5;
-      min-height: 100vh;
-      padding: 14px 12px 28px;
-    }
-
-    .app-container {
-      max-width: 860px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* ==========================================================================
-       Karten-Basis
-       ========================================================================== */
-    .card {
-      background: var(--bg-card);
-      border-radius: var(--radius-card);
-      padding: 18px;
-      box-shadow: var(--shadow-card);
-      border: 1px solid var(--border-color);
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-
-    .card-title {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--green-dark);
-      letter-spacing: 0.015em;
-      text-transform: uppercase;
-    }
-
-    .card-meta {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* ==========================================================================
-       1. Header (Dunkelgrünes Banner mit Live-ADC-Parametern)
-       ========================================================================== */
-    .header-card {
-      background: linear-gradient(135deg, #14532d 0%, #166534 100%);
-      color: #ffffff;
-      border: none;
-      padding: 20px 18px 16px;
-    }
-
-    .header-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .brand-title {
-      font-size: 1.38rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
-
-    .brand-subtitle {
-      font-size: 0.82rem;
-      color: rgba(255, 255, 255, 0.82);
-      margin-top: 3px;
-    }
-
-    .header-controls {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.28);
-    }
-
-    .status-dot.disconnected {
-      background: #fbbf24;
-      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.28);
-    }
-
-    .mode-switch {
-      display: inline-flex;
-      background: rgba(0, 0, 0, 0.24);
-      padding: 3px;
-      border-radius: 10px;
-      gap: 3px;
-    }
-
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.82);
-      font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .mode-btn.active {
-      background: #ffffff;
-      color: var(--green-dark);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-    }
-
-    .header-adc-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.16);
-      font-size: 0.8rem;
-      color: rgba(255, 255, 255, 0.88);
-      font-variant-numeric: tabular-nums;
-      flex-wrap: wrap;
-    }
-
-    .header-adc-bar strong {
-      color: #ffffff;
-      font-weight: 700;
-    }
-
+<!-- ... existing code ... -->
     /* ==========================================================================
        2. Athleten-Leiste (immer kompakt oben sichtbar)
        ========================================================================== */
     .athlete-bar {
       padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .athlete-select-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .athlete-select {
+      flex: 1;
+      min-width: 180px;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 10px;
+      background: #fafcfb;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      cursor: pointer;
+    }
+
+    .athlete-select:focus {
+      outline: none;
+      border-color: var(--green-mid);
+      background: #ffffff;
+    }
+
+    .btn-add-athlete {
+      width: auto;
+      min-height: 40px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: 10px;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      border: 1px solid #bbf7d0;
+      white-space: nowrap;
+    }
+
+    .btn-add-athlete:hover {
+      background: #c8f5d6;
+    }
+
+    .athlete-inputs-grid {
       display: grid;
       grid-template-columns: 1fr;
       gap: 10px;
     }
 
     @media (min-width: 600px) {
-      .athlete-bar {
+      .athlete-inputs-grid {
         grid-template-columns: 1.2fr 1fr;
       }
     }
@@ -222,1263 +71,127 @@
       flex-direction: column;
       gap: 4px;
     }
-
-    .input-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--green-dark);
-    }
-
-    .text-input {
-      width: 100%;
-      min-height: 40px;
-      padding: 8px 12px;
-      border: 1.5px solid var(--border-color);
-      border-radius: 10px;
-      background: #fafcfb;
-      font-family: inherit;
-      font-size: 0.88rem;
-      color: var(--text-primary);
-      transition: border-color 0.18s ease, background-color 0.18s ease;
-    }
-
-    .text-input:focus {
-      outline: none;
-      border-color: var(--green-mid);
-      background: #ffffff;
-    }
-
-    /* ==========================================================================
-       3. Tab-Navigation (Pill-Bar)
-       ========================================================================== */
-    .tab-nav {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      background: var(--bg-card);
-      padding: 5px;
-      border-radius: var(--radius-card);
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow-card);
-      gap: 4px;
-    }
-
-    .tab-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 700;
-      padding: 10px 8px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      text-align: center;
-    }
-
-    .tab-btn:hover:not(.active) {
-      background: var(--bg-subtle);
-      color: var(--green-dark);
-    }
-
-    .tab-btn.active {
-      background: var(--green-dark);
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(20, 83, 45, 0.22);
-    }
-
-    .tab-panel {
-      display: none;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .tab-panel.active {
-      display: flex;
-    }
-
-    /* ==========================================================================
-       4. Steuerung & Ablauf (2-Schritt-Prinzip)
-       ========================================================================== */
-    .workflow-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    @media (min-width: 620px) {
-      .workflow-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    .step-box {
-      background: var(--bg-subtle);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      border: 1px solid var(--border-color);
-    }
-
-    .step-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
-    .step-pill {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #e5e7eb;
-      color: var(--text-secondary);
-      white-space: nowrap;
-    }
-
-    .step-pill.ok {
-      background: var(--green-soft);
-      color: var(--green-dark);
-    }
-
-    .step-pill.recording {
-      background: var(--red-soft);
-      color: var(--red-dark);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .step-pill.paused {
-      background: var(--amber-soft);
-      color: #92400e;
-    }
-
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--red-main);
-      animation: pulse 1.2s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.8); }
-    }
-
-    .btn {
-      width: 100%;
-      min-height: 46px;
-      border: none;
-      border-radius: var(--radius-btn);
-      font-family: inherit;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 14px;
-      transition: transform 0.1s ease, background-color 0.2s ease, opacity 0.2s ease;
-    }
-
-    .btn:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .btn-calibrate {
-      background: #ffffff;
-      color: var(--green-dark);
-      border: 2px solid var(--green-main);
-    }
-
-    .btn-calibrate:hover:not(:disabled) {
-      background: var(--green-soft);
-    }
-
-    .btn-start {
-      background: var(--green-main);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(22, 101, 52, 0.22);
-    }
-
-    .btn-start:hover:not(:disabled) {
-      background: var(--green-dark);
-    }
-
-    .btn-stop {
-      background: var(--red-main);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
-    }
-
-    .btn-stop:hover:not(:disabled) {
-      background: var(--red-dark);
-    }
-
-    .cal-progress-wrap {
-      width: 100%;
-      height: 6px;
-      background: #dce5df;
-      border-radius: 999px;
-      overflow: hidden;
-      display: none;
-    }
-
-    .cal-progress-wrap.visible {
-      display: block;
-    }
-
-    .cal-progress-bar {
-      height: 100%;
-      width: 0%;
-      background: var(--green-accent);
-      transition: width 0.08s linear;
-    }
-
-    .step-hint {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-      min-height: 1.2em;
-    }
-
-    /* ==========================================================================
-       5. Aktueller Schritt & Referenzvergleich
-       ========================================================================== */
-    .current-step-main {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-
-    .big-value-wrap {
-      display: flex;
-      align-items: baseline;
-      gap: 5px;
-    }
-
-    .big-value {
-      font-size: 2.9rem;
-      font-weight: 800;
-      color: var(--green-dark);
-      letter-spacing: -0.03em;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .big-unit {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
-    .cat-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      border: 1px solid var(--border-color);
-    }
-
-    .cat-badge.active {
-      background: var(--green-soft);
-      color: var(--green-dark);
-      border-color: #bbf7d0;
-    }
-
-    .ref-box {
-      background: var(--bg-ref);
-      border: 1px solid #d5e6db;
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .ref-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 0.84rem;
-    }
-
-    .ref-target {
-      color: var(--text-secondary);
-    }
-
-    .ref-target strong {
-      color: var(--text-primary);
-    }
-
-    .ref-diff {
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .ref-diff.faster { color: var(--green-mid); }
-    .ref-diff.slower { color: var(--amber-main); }
-    .ref-diff.neutral { color: var(--text-muted); }
-
-    .bar-track-wrap {
-      position: relative;
-      padding: 6px 0;
-    }
-
-    .bar-track {
-      position: relative;
-      width: 100%;
-      height: 10px;
-      background: #dce7e0;
-      border-radius: 999px;
-    }
-
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--green-dark);
-      border-radius: 999px;
-      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .bar-ref-marker {
-      position: absolute;
-      top: -4px;
-      bottom: -4px;
-      width: 3px;
-      background: var(--green-accent);
-      border-radius: 2px;
-      left: 55%;
-      transform: translateX(-50%);
-      transition: left 0.25s ease;
-    }
-
-    .bar-scale {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-top: 6px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .ref-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #d5e6db;
-      flex-wrap: wrap;
-    }
-
-    .ref-basis-label {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
-    .seg-toggle {
-      display: inline-flex;
-      background: #ffffff;
-      border: 1px solid var(--border-color);
-      border-radius: 9px;
-      padding: 3px;
-      gap: 3px;
-      flex-wrap: wrap;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      font-family: inherit;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      padding: 5px 10px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .seg-btn.active {
-      background: var(--green-soft);
-      color: var(--green-dark);
-      font-weight: 700;
-    }
-
-    /* ==========================================================================
-       6. 4er-KPI-Leiste
-       ========================================================================== */
-    .kpi-grid-4 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    @media (min-width: 600px) {
-      .kpi-grid-4 {
-        grid-template-columns: repeat(4, 1fr);
-      }
-    }
-
-    .kpi-card {
-      background: var(--bg-card);
-      border-radius: var(--radius-card);
-      padding: 14px 12px;
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .kpi-card.highlight {
-      background: var(--bg-ref);
-      border-color: #cde3d4;
-    }
-
-    .kpi-label {
-      font-size: 0.69rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--text-muted);
-    }
-
-    .kpi-value {
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: var(--text-primary);
-      font-variant-numeric: tabular-nums;
-      line-height: 1.15;
-    }
-
-    .kpi-card.highlight .kpi-value {
-      color: var(--green-dark);
-    }
-
-    .kpi-unit {
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-left: 2px;
-    }
-
-    /* ==========================================================================
-       7. Demo-Simulator
-       ========================================================================== */
-    .demo-sim-card {
-      border: 1.5px dashed #86c59d;
-      background: #fafdfb;
-    }
-
-    .demo-sim-card.hidden {
-      display: none;
-    }
-
-    .sim-buttons {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    @media (min-width: 540px) {
-      .sim-buttons {
-        grid-template-columns: repeat(5, 1fr);
-      }
-    }
-
-    .btn-sim-type {
-      min-height: 42px;
-      background: #ffffff;
-      color: var(--green-dark);
-      border: 1px solid #cce0d3;
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 8px 6px;
-      transition: all 0.15s ease;
-    }
-
-    .btn-sim-type:hover:not(:disabled) {
-      background: var(--green-soft);
-      border-color: var(--green-main);
-    }
-
-    .btn-sim-type:active:not(:disabled) {
-      transform: scale(0.97);
-    }
-
-    .btn-sim-type:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .sim-lock-hint {
-      font-size: 0.76rem;
-      color: var(--amber-main);
-      font-weight: 600;
-      margin-top: 10px;
-      display: block;
-    }
-
-    .sim-lock-hint.hidden {
-      display: none;
-    }
-
-    /* ==========================================================================
-       8. ADC-Rohzeitkurve (Kombi-Ansicht: Oszilloskop & Einzelschritt)
-       ========================================================================== */
-    .chart-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .canvas-wrapper {
-      position: relative;
-      width: 100%;
-      height: 240px;
-      background: #fafcfb;
-      border-radius: 10px;
-      border: 1px solid var(--border-color);
-      overflow: hidden;
-    }
-
-    canvas#adcCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    .chart-legend {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 8px;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      flex-wrap: wrap;
-    }
-
-    .legend-items {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .legend-dot {
-      display: inline-block;
-      width: 10px;
-      height: 3px;
-      border-radius: 2px;
-      margin-right: 4px;
-      vertical-align: middle;
-    }
-
-    /* ==========================================================================
-       9. Tab 2 (Normwerte) & Tab 3 (Athlet & Export)
-       ========================================================================== */
-    .science-note {
-      background: var(--bg-ref);
-      border-left: 4px solid var(--green-dark);
-      border-radius: 10px;
-      padding: 14px 16px;
-      font-size: 0.85rem;
-      color: var(--text-primary);
-      line-height: 1.55;
-    }
-
-    .science-note strong {
-      color: var(--green-dark);
-    }
-
-    .athlete-summary-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      padding-bottom: 12px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--border-color);
-      flex-wrap: wrap;
-    }
-
-    .athlete-name-display {
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--green-dark);
-    }
-
-    .athlete-note-display {
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
-
-    .athlete-date-display {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      background: var(--bg-subtle);
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    .cat-breakdown {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    .cat-mini-card {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .cat-mini-title {
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--green-dark);
-    }
-
-    .cat-mini-val {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--text-primary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .cat-mini-sub {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    /* Tabellen */
-    .table-container {
-      width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-      text-align: left;
-    }
-
-    th {
-      font-size: 0.71rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: var(--green-dark);
-      padding: 10px 8px;
-      border-bottom: 2px solid var(--border-color);
-      white-space: nowrap;
-    }
-
-    td {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border-color);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    tbody tr.clickable-row {
-      cursor: pointer;
-      transition: background-color 0.14s ease;
-    }
-
-    tbody tr.clickable-row:hover {
-      background-color: var(--bg-ref);
-    }
-
-    tbody tr:last-child td {
-      border-bottom: none;
-    }
-
-    .session-val {
-      font-weight: 700;
-      color: var(--green-dark);
-    }
-
-    .action-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-small {
-      width: auto;
-      min-height: 36px;
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      border-radius: 9px;
-      border: 1px solid var(--border-color);
-      background: var(--bg-subtle);
-      color: var(--text-primary);
-    }
-
-    .btn-small:hover:not(:disabled) {
-      background: #e1eae4;
-    }
-
+/* ... existing code ... */
     .btn-small.primary {
       background: var(--green-soft);
       color: var(--green-dark);
       border-color: #bbf7d0;
     }
 
-    .btn-link-curve {
-      border: 1px solid #cce0d3;
-      background: #ffffff;
-      color: var(--green-dark);
-      font-family: inherit;
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 7px;
-      cursor: pointer;
+    .btn-small.danger {
+      background: var(--red-soft);
+      color: var(--red-dark);
+      border-color: #fecaca;
     }
 
-    .btn-link-curve:hover {
-      background: var(--green-soft);
+    .btn-small.danger:hover:not(:disabled) {
+      background: #fecaca;
     }
 
-    .badge-table-cat {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--green-soft);
-      color: var(--green-dark);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 24px 12px;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-    }
-
-    /* ==========================================================================
-       10. Footer mit dezenter Badminton-Silhouette
-       ========================================================================== */
-    .app-footer {
-      margin-top: 8px;
-      padding: 16px 10px 6px;
-      text-align: center;
-    }
-
-    .footer-silhouette-wrap {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .footer-silhouette {
-      max-height: 112px;
-      max-width: 100%;
-      width: auto;
-      height: auto;
-      display: block;
-      margin: 0 auto;
-      mix-blend-mode: multiply;
-      opacity: 0.18;
-      filter: sepia(100%) hue-rotate(95deg) saturate(220%) brightness(0.42);
-      pointer-events: none;
-      user-select: none;
-    }
-
-    .footer-svg-fallback {
-      display: none;
-      max-height: 104px;
-      width: auto;
-      margin: 0 auto;
-      opacity: 0.18;
-      color: var(--green-dark);
-      pointer-events: none;
-      user-select: none;
-    }
-
-    .footer-text {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      letter-spacing: 0.02em;
-    }
-
-    /* Toast-Benachrichtigung */
-    .toast {
+    /* Bestätigungs-Modal (ersetzt Browser-confirm) */
+    .modal-backdrop {
       position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: var(--green-dark);
-      color: #ffffff;
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-      opacity: 0;
-      transition: transform 0.25s ease, opacity 0.25s ease;
-      z-index: 100;
-      pointer-events: none;
-      white-space: nowrap;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
     }
 
-    .toast.show {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
+    .modal-backdrop.open {
+      display: flex;
     }
-  </style>
-</head>
-<body>
-  <div class="app-container">
 
-    <!-- 1. HEADER -->
-    <header class="card header-card">
-      <div class="header-top">
-        <div>
-          <h1 class="brand-title">Badminton Sensormatte</h1>
-          <p class="brand-subtitle">Bodenkontaktzeit-Analyse • XIAO ESP32-S3</p>
-        </div>
+    .modal-box {
+      background: var(--bg-card);
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+      max-width: 400px;
+      width: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
 
-        <div class="header-controls">
-          <div class="status-badge">
-            <span class="status-dot" id="statusDot"></span>
-            <span id="statusText">Demo-Modus aktiv</span>
-          </div>
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
 
-          <div class="mode-switch" role="group" aria-label="Betriebsmodus">
-            <button type="button" class="mode-btn active" id="btnModeDemo">Demo-Modus</button>
-            <button type="button" class="mode-btn" id="btnModeLive">Live (ESP32)</button>
-          </div>
-        </div>
-      </div>
+    .modal-text {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
 
-      <!-- Live-Parameter-Zeile (12-Bit ADC, keine Volt-Werte) -->
-      <div class="header-adc-bar">
-        <span>
-          Ruhe: <strong id="hdrAdcRest">1867</strong> •
-          Schwelle: <strong id="hdrAdcThresh">2067</strong> •
-          Rücksetz: <strong id="hdrAdcReset">1987</strong>
-        </span>
-        <span>500 Hz • 12-Bit ADC</span>
-      </div>
-    </header>
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
 
+    .btn-link-curve {
+/* ... existing code ... -->
     <!-- 2. ATHLETEN-LEISTE -->
     <section class="card athlete-bar" aria-label="Athletendaten">
-      <div class="input-group">
-        <label class="input-label" for="inputAthlete">Spieler / Athlet</label>
-        <input type="text" id="inputAthlete" class="text-input" placeholder="Name des Spielers eingeben..." autocomplete="off">
+      <div class="athlete-select-row">
+        <select id="selectAthlete" class="athlete-select" aria-label="Athlet auswählen"></select>
+        <button type="button" class="btn btn-add-athlete" id="btnAddAthlete">+ Neuer Athlet</button>
       </div>
-      <div class="input-group">
-        <label class="input-label" for="inputNote">Übung / Notiz (optional)</label>
-        <input type="text" id="inputNote" class="text-input" placeholder="z. B. Ausfallschritt-Serie" autocomplete="off">
+      <div class="athlete-inputs-grid">
+        <div class="input-group">
+          <label class="input-label" for="inputAthlete">Spieler / Athlet</label>
+          <input type="text" id="inputAthlete" class="text-input" placeholder="Name des Spielers eingeben..." autocomplete="off">
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="inputNote">Übung / Notiz (optional)</label>
+          <input type="text" id="inputNote" class="text-input" placeholder="z. B. Ausfallschritt-Serie" autocomplete="off">
+        </div>
       </div>
     </section>
 
     <!-- 3. TAB-NAVIGATION -->
-    <nav class="tab-nav" role="tablist" aria-label="Ansichten">
-      <button type="button" class="tab-btn active" data-tab="live" role="tab" aria-selected="true">Live-Messung</button>
-      <button type="button" class="tab-btn" data-tab="norms" role="tab" aria-selected="false">Normwerte</button>
-      <button type="button" class="tab-btn" data-tab="athlete" role="tab" aria-selected="false">Athlet &amp; Export</button>
-    </nav>
-
-    <!-- ========================================================================
-         TAB 1: LIVE-MESSUNG
-         ======================================================================== -->
-    <div class="tab-panel active" id="panel-live" role="tabpanel">
-
-      <!-- Steuerung & Ablauf -->
-      <section class="card" aria-label="Steuerung und Ablauf">
-        <div class="card-header" style="margin-bottom: 12px;">
-          <h2 class="card-title">Steuerung &amp; Ablauf</h2>
-          <span class="card-meta">12-Bit ADC • 500 Hz</span>
-        </div>
-
-        <div class="workflow-grid">
-          <!-- Schritt 1: Nullpunkt-Kalibrierung -->
-          <div class="step-box">
-            <div class="step-meta">
-              <span>Schritt 1: Nullpunkt-Kalibrierung</span>
-              <span class="step-pill" id="calPill">Nicht kalibriert</span>
-            </div>
-            <button type="button" class="btn btn-calibrate" id="btnCalibrate">
-              1. Matte kalibrieren
-            </button>
-            <div class="cal-progress-wrap" id="calProgressWrap">
-              <div class="cal-progress-bar" id="calProgressBar"></div>
-            </div>
-            <div class="step-hint" id="calHint">Matte entlasten und 12-Bit-ADC Ruhewert bestimmen.</div>
-          </div>
-
-          <!-- Schritt 2: Aufzeichnung -->
-          <div class="step-box">
-            <div class="step-meta">
-              <span>Schritt 2: Aufzeichnung</span>
-              <span class="step-pill" id="recPill">Gesperrt</span>
-            </div>
-            <button type="button" class="btn btn-start" id="btnToggleMeasure" disabled>
-              2. Messung starten
-            </button>
-            <div class="step-hint" id="recHint">Zuerst kalibrieren, um Messung freizuschalten.</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Aktueller Schritt & Referenzvergleich -->
-      <section class="card" aria-label="Aktueller Schritt und Referenzvergleich">
-        <div class="card-header">
-          <h2 class="card-title">Aktueller Schritt &amp; Referenzvergleich</h2>
-          <span class="card-meta" id="currentStepMeta">Bereit für Messung</span>
-        </div>
-
-        <div class="current-step-main">
-          <div class="big-value-wrap">
-            <span class="big-value" id="currentMs">--</span>
-            <span class="big-unit">ms</span>
-          </div>
-          <span class="cat-badge" id="currentCategory">Keine Kategorie</span>
-        </div>
-
-        <div class="ref-box">
-          <div class="ref-top">
-            <span class="ref-target" id="refTargetText">Referenz (Sensormatte): <strong>-- ms</strong></span>
-            <span class="ref-diff neutral" id="refDiffText">Noch kein Vergleich</span>
-          </div>
-
-          <div class="bar-track-wrap">
-            <div class="bar-track">
-              <div class="bar-fill" id="refBarFill"></div>
-              <div class="bar-ref-marker" id="refBarMarker" title="Referenzwert"></div>
-            </div>
-            <div class="bar-scale">
-              <span>0 ms</span>
-              <span>Referenz</span>
-              <span id="refScaleMax">450 ms</span>
-            </div>
-          </div>
-
-          <div class="ref-footer">
-            <span class="ref-basis-label">Referenz-Basis:</span>
-            <div class="seg-toggle" role="group" aria-label="Referenz-Basis">
-              <button type="button" class="seg-btn active" id="btnRefMat">Sensormatte (Pilot n=2)</button>
-              <button type="button" class="seg-btn" id="btnRefKmp">Kraftmessplatte (Labor)</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Kompakte 4er-KPI-Leiste -->
-      <section class="kpi-grid-4" aria-label="Session-Kennzahlen">
-        <div class="kpi-card highlight">
-          <span class="kpi-label">Letzter Kontakt</span>
-          <div class="kpi-value"><span id="kpiLast">--</span><span class="kpi-unit">ms</span></div>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Durchschnitt (Ø)</span>
-          <div class="kpi-value"><span id="kpiAvg">--</span><span class="kpi-unit">ms</span></div>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Schnellster (Min)</span>
-          <div class="kpi-value"><span id="kpiMin">--</span><span class="kpi-unit">ms</span></div>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Kontakte</span>
-          <div class="kpi-value" id="kpiCount">0</div>
-        </div>
-      </section>
-
-      <!-- Demo-Simulator (nur im Demo-Modus sichtbar) -->
-      <section class="card demo-sim-card" id="demoSimCard" aria-label="Demo-Simulator">
-        <div class="card-header" style="margin-bottom: 12px;">
-          <h2 class="card-title">Demo-Simulator: Schritt auslösen</h2>
-          <span class="card-meta">500 Hz • 12-Bit ADC</span>
-        </div>
-
-        <div class="sim-buttons">
-          <button type="button" class="btn-sim-type" data-type="sidestep" disabled>Sidestep</button>
-          <button type="button" class="btn-sim-type" data-type="explosiv" disabled>Explosiv</button>
-          <button type="button" class="btn-sim-type" data-type="tief" disabled>Tief</button>
-          <button type="button" class="btn-sim-type" data-type="normal" disabled>Normal</button>
-          <button type="button" class="btn-sim-type" data-type="lang" disabled>Lang</button>
-        </div>
-
-        <span class="sim-lock-hint" id="simLockHint">Zuerst kalibrieren und Messung starten, um Schritte zu simulieren.</span>
-      </section>
-
-      <!-- ADC-Rohzeitkurve (12-Bit) mit Kombi-Ansicht -->
-      <section class="card" aria-label="ADC-Rohzeitkurve">
-        <div class="chart-toolbar">
-          <div>
-            <h2 class="card-title">ADC-Rohzeitkurve (12-Bit)</h2>
-            <span class="card-meta" id="chartSubMeta">Live-Verlauf (Oszilloskop)</span>
-          </div>
-
-          <div class="seg-toggle" role="group" aria-label="Kurvenansicht">
-            <button type="button" class="seg-btn active" id="btnViewScope">Live-Verlauf (Oszilloskop)</button>
-            <button type="button" class="seg-btn" id="btnViewDetail">Einzelschritt-Detail (IC → TO)</button>
-          </div>
-        </div>
-
-        <div class="canvas-wrapper">
-          <canvas id="adcCanvas"></canvas>
-        </div>
-
-        <div class="chart-legend">
-          <div class="legend-items">
-            <span><span class="legend-dot" style="background:#14532d;"></span>ADC-Signal</span>
-            <span><span class="legend-dot" style="background:#dc2626;"></span>Schwelle</span>
-            <span><span class="legend-dot" style="background:#d97706;"></span>Rücksetz</span>
-          </div>
-          <span class="card-meta" id="adcMaxText">ADC max: --</span>
-        </div>
-      </section>
-    </div>
-
-    <!-- ========================================================================
-         TAB 2: NORMWERTE
-         ======================================================================== -->
-    <div class="tab-panel" id="panel-norms" role="tabpanel">
-      <div class="science-note">
-        <strong>Wissenschaftlicher Hinweis (Pilotdaten, n = 2):</strong> Die Referenzwerte stammen aus unserer Validierungsstudie. Der Vergleich mit der <strong>Sensormatte-Referenz</strong> ist direkt vergleichbar, während die <strong>Kraftmessplatte (KMP)</strong> durch ihren empfindlichen 20-N-Schwellenwert systematisch ca. 30–120 ms länger misst.
-      </div>
-
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Referenzwerte nach Bewegungstyp</h2>
-          <span class="card-meta">Einheit: ms</span>
-        </div>
-
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Kategorie</th>
-                <th>Sensormatte</th>
-                <th>KMP (Labor)</th>
-                <th>Deine Session (MW)</th>
-              </tr>
-            </thead>
-            <tbody id="normsBody"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
-    <!-- ========================================================================
-         TAB 3: ATHLET & EXPORT
-         ======================================================================== -->
-    <div class="tab-panel" id="panel-athlete" role="tabpanel">
-
-      <!-- Athleten-Übersicht -->
-      <section class="card" aria-label="Athleten-Übersicht">
-        <div class="athlete-summary-head">
-          <div>
-            <div class="athlete-name-display" id="summaryAthleteName">Unbenannter Athlet</div>
-            <div class="athlete-note-display" id="summaryAthleteNote">Keine Übung / Notiz angegeben</div>
-          </div>
-          <span class="athlete-date-display" id="summaryDate">--</span>
-        </div>
-
-        <div class="kpi-grid-4">
-          <div class="kpi-card">
-            <span class="kpi-label">Schritte gesamt</span>
-            <div class="kpi-value" id="sumCount">0</div>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Ø Kontaktzeit</span>
-            <div class="kpi-value"><span id="sumAvg">--</span><span class="kpi-unit">ms</span></div>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Schnellster</span>
-            <div class="kpi-value"><span id="sumMin">--</span><span class="kpi-unit">ms</span></div>
-          </div>
-          <div class="kpi-card highlight">
-            <span class="kpi-label">Ø Diff. zur Ref.</span>
-            <div class="kpi-value" id="sumDiff">--</div>
-          </div>
-        </div>
-
-        <div class="cat-breakdown" id="catBreakdown">
-          <!-- Dynamische Auswertung pro Kategorie -->
-        </div>
-      </section>
-
+<!-- ... existing code ... -->
       <!-- Messverlauf & Export -->
       <section class="card" aria-label="Messverlauf und Export">
         <div class="card-header">
           <h2 class="card-title">Messverlauf &amp; Export</h2>
           <div class="action-row">
-            <button type="button" class="btn btn-small primary" id="btnExportCsv" disabled>CSV exportieren</button>
-            <button type="button" class="btn btn-small" id="btnReset">Session zurücksetzen</button>
+            <button type="button" class="btn btn-small primary" id="btnExportCsv" disabled>CSV (Aktueller Athlet)</button>
+            <button type="button" class="btn btn-small primary" id="btnExportAllCsv" disabled>Gesamt-CSV (Alle Athleten)</button>
+            <button type="button" class="btn btn-small" id="btnDeleteAthlete">Aktuellen Athleten löschen</button>
+            <button type="button" class="btn btn-small danger" id="btnResetAll">Alle Daten zurücksetzen</button>
           </div>
         </div>
 
         <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Nr.</th>
-                <th>Uhrzeit</th>
-                <th>Kategorie</th>
-                <th>Dauer</th>
-                <th>vs. Referenz</th>
-                <th>ADC max</th>
-                <th>Aktion</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody">
-              <tr>
-                <td colspan="7" class="empty-state">Noch keine Bodenkontakte aufgezeichnet.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
-    <!-- ========================================================================
-         FOOTER MIT DEZENTER BADMINTON-SILHOUETTE
-         ======================================================================== -->
-    <footer class="app-footer">
-      <div class="footer-silhouette-wrap">
-        <img
-          src="silhouette.png"
-          alt="Badminton Silhouette"
-          class="footer-silhouette"
-          onerror="this.style.display='none'; document.getElementById('svgFallback').style.display='block';"
-        >
-        <svg id="svgFallback" class="footer-svg-fallback" viewBox="0 0 240 130" fill="currentColor" aria-hidden="true">
-          <circle cx="106" cy="22" r="10" />
-          <path d="M97 35 C105 32 114 33 119 40 L144 59 C148 62 148 67 145 70 C142 73 137 72 134 69 L116 54 L112 76 L133 95 L135 123 C135 127 131 130 126 130 C122 130 119 126 119 122 L117 100 L99 87 L77 105 L64 121 C61 124 56 124 53 121 C50 118 50 113 53 109 L68 92 L89 74 L91 49 L61 51 C56 51 53 47 53 43 C53 39 57 36 61 36 Z" />
-          <path d="M145 68 L164 83" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
-          <ellipse cx="177" cy="92" rx="16" ry="7" transform="rotate(34 177 92)" fill="none" stroke="currentColor" stroke-width="2.8" />
-          <circle cx="212" cy="58" r="3.8" />
-          <path d="M214 55 L225 47 L229 55 L216 59 Z" />
-        </svg>
+<!-- ... existing code ... -->
+  <!-- Bestätigungs-Modal -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box">
+      <h3 class="modal-title" id="confirmTitle">Bestätigung</h3>
+      <p class="modal-text" id="confirmText"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-small" id="btnConfirmCancel">Abbrechen</button>
+        <button type="button" class="btn btn-small danger" id="btnConfirmOk">Bestätigen</button>
       </div>
-      <p class="footer-text">Badminton Sensormatte • XIAO ESP32-S3 • 500 Hz / 12-Bit ADC</p>
-    </footer>
-
+    </div>
   </div>
 
   <!-- Toast-Container -->
   <div class="toast" id="toast"></div>
-
-  <script>
-    (function () {
-      'use strict';
-
+<!-- ... existing code ... -->
       /* ======================================================================
-         Referenzdaten (Validierungsstudie Pilot n = 2)
+         App-Zustand & Multi-Athleten-Speicherung (localStorage)
          ====================================================================== */
-      const CATEGORIES = {
-        sidestep: {
-          key: 'sidestep',
-          label: 'Sidestep',
-          tableName: 'Sidesteps',
-          refMat: 230,
-          refKmp: 270,
-          scaleMax: 450,
-          simBase: 230,
-          simSpread: 0.12
-        },
-        explosiv: {
-          key: 'explosiv',
-          label: 'Explosiv',
-          tableName: 'Ausfallschritt explosiv',
-          refMat: 250,
-          refKmp: 300,
-          scaleMax: 450,
-          simBase: 250,
-          simSpread: 0.12
-        },
-        tief: {
-          key: 'tief',
-          label: 'Tief',
-          tableName: 'Ausfallschritt tief',
-          refMat: 510,
-          refKmp: 590,
-          scaleMax: 850,
-          simBase: 510,
-          simSpread: 0.11
-        },
-        normal: {
-          key: 'normal',
-          label: 'Normal',
-          tableName: 'Ausfallschritt normal',
-          refMat: 590,
-          refKmp: 710,
-          scaleMax: 950,
-          simBase: 590,
-          simSpread: 0.11
-        },
-        lang: {
-          key: 'lang',
-          label: 'Lang',
-          tableName: 'Ausfallschritt lang',
-          refMat: 1280,
-          refKmp: 1390,
-          scaleMax: 1600,
-          simBase: 1280,
-          simSpread: 0.10
-        }
-      };
+      const STORAGE_KEY = 'badminton_sensormatte_athletes_v1';
 
-      const CATEGORY_ORDER = ['sidestep', 'explosiv', 'tief', 'normal', 'lang'];
-
-      /* ======================================================================
-         App-Zustand
-         ====================================================================== */
       const state = {
         mode: 'demo',            // 'demo' | 'live'
         espConnected: false,
@@ -1488,19 +201,72 @@
         isMeasuring: false,
         refBasis: 'mat',         // 'mat' | 'kmp'
         chartView: 'scope',      // 'scope' | 'detail'
-        athleteName: '',
-        athleteNote: '',
+        // Multi-Athleten
+        athletes: [],            // { id, name, note, contacts: [] }
+        activeAthleteId: null,
         // 12-Bit ADC (0–4095)
         adcRest: 1867,
         adcThreshold: 2067,      // Ruhe + 200
         adcReset: 1987,          // Ruhe + 120
-        // Messdaten
-        contacts: [],            // { id, time, dateStr, catKey, durationMs, adcMax, curve }
         selectedContactId: null,
         // Live-Oszilloskop Puffer
         scopeBuffer: new Array(280).fill(1867),
         livePulseQueue: []
       };
+
+      function createAthleteObject(index) {
+        return {
+          id: 'ath_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: 'Athlet ' + index,
+          note: '',
+          contacts: []
+        };
+      }
+
+      function getActiveAthlete() {
+        let ath = state.athletes.find(a => a.id === state.activeAthleteId);
+        if (!ath && state.athletes.length > 0) {
+          ath = state.athletes[0];
+          state.activeAthleteId = ath.id;
+        }
+        if (!ath) {
+          ath = createAthleteObject(1);
+          state.athletes.push(ath);
+          state.activeAthleteId = ath.id;
+        }
+        return ath;
+      }
+
+      function saveToStorage() {
+        try {
+          const payload = {
+            athletes: state.athletes,
+            activeAthleteId: state.activeAthleteId
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // Speicher voll oder blockiert – App bleibt trotzdem nutzbar
+        }
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.athletes) && parsed.athletes.length > 0) {
+              state.athletes = parsed.athletes;
+              state.activeAthleteId = parsed.activeAthleteId || parsed.athletes[0].id;
+              return;
+            }
+          }
+        } catch (err) {
+          // Fehlerhafte Daten ignorieren und sauber starten
+        }
+        const first = createAthleteObject(1);
+        state.athletes = [first];
+        state.activeAthleteId = first.id;
+      }
 
       /* ======================================================================
          DOM-Referenzen
@@ -1513,150 +279,45 @@
         hdrAdcRest: document.getElementById('hdrAdcRest'),
         hdrAdcThresh: document.getElementById('hdrAdcThresh'),
         hdrAdcReset: document.getElementById('hdrAdcReset'),
+        selectAthlete: document.getElementById('selectAthlete'),
+        btnAddAthlete: document.getElementById('btnAddAthlete'),
         inputAthlete: document.getElementById('inputAthlete'),
         inputNote: document.getElementById('inputNote'),
         tabBtns: document.querySelectorAll('.tab-btn'),
-        tabPanels: {
-          live: document.getElementById('panel-live'),
-          norms: document.getElementById('panel-norms'),
-          athlete: document.getElementById('panel-athlete')
-        },
-        calPill: document.getElementById('calPill'),
-        btnCalibrate: document.getElementById('btnCalibrate'),
-        calProgressWrap: document.getElementById('calProgressWrap'),
-        calProgressBar: document.getElementById('calProgressBar'),
-        calHint: document.getElementById('calHint'),
-        recPill: document.getElementById('recPill'),
-        btnToggleMeasure: document.getElementById('btnToggleMeasure'),
-        recHint: document.getElementById('recHint'),
-        currentStepMeta: document.getElementById('currentStepMeta'),
-        currentMs: document.getElementById('currentMs'),
-        currentCategory: document.getElementById('currentCategory'),
-        refTargetText: document.getElementById('refTargetText'),
-        refDiffText: document.getElementById('refDiffText'),
-        refBarFill: document.getElementById('refBarFill'),
-        refBarMarker: document.getElementById('refBarMarker'),
-        refScaleMax: document.getElementById('refScaleMax'),
-        btnRefMat: document.getElementById('btnRefMat'),
-        btnRefKmp: document.getElementById('btnRefKmp'),
-        kpiLast: document.getElementById('kpiLast'),
-        kpiAvg: document.getElementById('kpiAvg'),
-        kpiMin: document.getElementById('kpiMin'),
-        kpiCount: document.getElementById('kpiCount'),
-        demoSimCard: document.getElementById('demoSimCard'),
-        simButtons: document.querySelectorAll('.btn-sim-type'),
-        simLockHint: document.getElementById('simLockHint'),
-        chartSubMeta: document.getElementById('chartSubMeta'),
-        btnViewScope: document.getElementById('btnViewScope'),
-        btnViewDetail: document.getElementById('btnViewDetail'),
-        adcMaxText: document.getElementById('adcMaxText'),
-        canvas: document.getElementById('adcCanvas'),
-        normsBody: document.getElementById('normsBody'),
-        summaryAthleteName: document.getElementById('summaryAthleteName'),
-        summaryAthleteNote: document.getElementById('summaryAthleteNote'),
-        summaryDate: document.getElementById('summaryDate'),
-        sumCount: document.getElementById('sumCount'),
-        sumAvg: document.getElementById('sumAvg'),
-        sumMin: document.getElementById('sumMin'),
-        sumDiff: document.getElementById('sumDiff'),
+/* ... existing code ... */
         catBreakdown: document.getElementById('catBreakdown'),
         historyBody: document.getElementById('historyBody'),
         btnExportCsv: document.getElementById('btnExportCsv'),
-        btnReset: document.getElementById('btnReset'),
+        btnExportAllCsv: document.getElementById('btnExportAllCsv'),
+        btnDeleteAthlete: document.getElementById('btnDeleteAthlete'),
+        btnResetAll: document.getElementById('btnResetAll'),
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmText: document.getElementById('confirmText'),
+        btnConfirmCancel: document.getElementById('btnConfirmCancel'),
+        btnConfirmOk: document.getElementById('btnConfirmOk'),
         toast: document.getElementById('toast')
       };
 
-      let toastTimer = null;
-      function showToast(msg) {
-        el.toast.textContent = msg;
-        el.toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400);
+      let pendingConfirmAction = null;
+      function openConfirmModal(title, text, onConfirm) {
+        el.confirmTitle.textContent = title;
+        el.confirmText.textContent = text;
+        pendingConfirmAction = onConfirm;
+        el.confirmModal.classList.add('open');
       }
 
-      /* ======================================================================
-         Realistische, variierende 12-Bit ADC-Kurven je Bewegungstyp
-         ====================================================================== */
-      function generateRealisticStepCurve(catKey, durationMs) {
-        const totalPoints = 150;
-        const icIdx = 26;
-        const toIdx = 124;
-        const span = toIdx - icIdx;
-        const rest = state.adcRest;
-        const peakBase = 3100 + Math.random() * 850; // 3100 - 3950
-        const jitterPhase = Math.random() * Math.PI * 2;
-        const points = [];
-        let adcMax = rest;
-
-        for (let i = 0; i < totalPoints; i++) {
-          // Realistisches Grundrauschen
-          let noise = (Math.random() - 0.5) * 26;
-          let val = rest + noise;
-
-          if (i >= icIdx && i <= toIdx) {
-            const p = (i - icIdx) / span; // 0 .. 1
-            let env = 0;
-
-            if (catKey === 'sidestep') {
-              // Kurz & spitz (schneller Abdruck)
-              env = Math.pow(Math.sin(p * Math.PI), 0.72);
-              env += (Math.random() - 0.5) * 0.05;
-            } else if (catKey === 'explosiv') {
-              // Sehr steiler Anstieg, hoher Peak, zügiger Abfall
-              if (p < 0.14) {
-                env = Math.pow(p / 0.14, 0.7);
-              } else if (p > 0.86) {
-                env = Math.pow((1 - p) / 0.14, 0.85);
-              } else {
-                const impact = Math.exp(-Math.pow((p - 0.24) / 0.15, 2)) * 0.14;
-                env = 0.88 + impact - (p - 0.2) * 0.12 + (Math.random() - 0.5) * 0.04;
-              }
-            } else if (catKey === 'tief' || catKey === 'normal') {
-              // Doppelgipfel-Charakter (Fersenauftritt -> Abrollen -> Abdruck)
-              if (p < 0.09) {
-                env = p / 0.09;
-              } else if (p > 0.91) {
-                env = (1 - p) / 0.09;
-              } else {
-                const heelPeak = Math.exp(-Math.pow((p - 0.23) / 0.13, 2)) * (catKey === 'tief' ? 0.16 : 0.11);
-                const pushPeak = Math.exp(-Math.pow((p - 0.76) / 0.15, 2)) * 0.12;
-                const midDip = -Math.exp(-Math.pow((p - 0.5) / 0.16, 2)) * 0.08;
-                env = 0.84 + heelPeak + pushPeak + midDip + (Math.random() - 0.5) * 0.04;
-              }
-            } else {
-              // Lang: breites, leicht schwankendes Plateau
-              if (p < 0.06) {
-                env = p / 0.06;
-              } else if (p > 0.94) {
-                env = (1 - p) / 0.06;
-              } else {
-                const sway = Math.sin(p * Math.PI * 3.5 + jitterPhase) * 0.055;
-                env = 0.86 + sway + (Math.random() - 0.5) * 0.045;
-              }
-            }
-
-            val = rest + (peakBase - rest) * Math.min(1.04, Math.max(0, env)) + noise * 0.7;
-          }
-
-          val = Math.round(Math.max(1400, Math.min(4095, val)));
-          if (val > adcMax) adcMax = val;
-          points.push(val);
-        }
-
-        // Exakte Schwellenübergänge an IC und TO
-        points[icIdx] = state.adcThreshold + 10;
-        points[toIdx] = state.adcReset - 10;
-
-        return { points, icIdx, toIdx, durationMs, adcMax };
+      function closeConfirmModal() {
+        el.confirmModal.classList.remove('open');
+        pendingConfirmAction = null;
       }
-
-      /* ======================================================================
-         Schritt auslösen (Demo-Simulator)
-         ====================================================================== */
+// ... existing code ...
       function triggerSimulatedStep(catKey) {
         if (!state.isCalibrated || !state.isMeasuring || state.mode !== 'demo') return;
         const cat = CATEGORIES[catKey];
         if (!cat) return;
+
+        const athlete = getActiveAthlete();
 
         // Zufällige realistische Dauer (±8–15%)
         const factor = 1 + (Math.random() * 2 - 1) * cat.simSpread;
@@ -1672,7 +333,7 @@
         const dateStr = now.toLocaleDateString('de-DE');
 
         const newContact = {
-          id: state.contacts.length + 1,
+          id: athlete.contacts.length + 1,
           time: timeStr,
           dateStr: dateStr,
           catKey: catKey,
@@ -1681,8 +342,9 @@
           curve: curve
         };
 
-        state.contacts.unshift(newContact);
+        athlete.contacts.unshift(newContact);
         state.selectedContactId = newContact.id;
+        saveToStorage();
 
         // Puls live in die Oszilloskop-Warteschlange einspeisen (Dauer proportional zur ms-Länge)
         const scopeSamples = Math.max(14, Math.min(72, Math.round(durationMs / 18)));
@@ -1701,154 +363,44 @@
       /* ======================================================================
          UI-Rendering & Synchronisation
          ====================================================================== */
-      function getSelectedContact() {
-        if (state.contacts.length === 0) return null;
-        if (state.selectedContactId != null) {
-          const found = state.contacts.find(c => c.id === state.selectedContactId);
-          if (found) return found;
+      function renderAthleteSelect() {
+        const active = getActiveAthlete();
+        el.selectAthlete.innerHTML = state.athletes.map(a => {
+          const label = (a.name.trim() || 'Unbenannter Athlet') + ` (${a.contacts.length})`;
+          const selected = a.id === active.id ? 'selected' : '';
+          return `<option value="${a.id}" ${selected}>${label}</option>`;
+        }).join('');
+
+        if (document.activeElement !== el.inputAthlete) {
+          el.inputAthlete.value = active.name;
         }
-        return state.contacts[0];
+        if (document.activeElement !== el.inputNote) {
+          el.inputNote.value = active.note;
+        }
       }
 
-      function updateUI() {
-        // Header Status & ADC-Werte
-        el.btnModeDemo.classList.toggle('active', state.mode === 'demo');
-        el.btnModeLive.classList.toggle('active', state.mode === 'live');
-        el.hdrAdcRest.textContent = state.adcRest;
-        el.hdrAdcThresh.textContent = state.adcThreshold;
-        el.hdrAdcReset.textContent = state.adcReset;
-
-        if (state.mode === 'demo') {
-          el.statusDot.classList.remove('disconnected');
-          el.statusText.textContent = 'Demo-Modus aktiv';
-        } else {
-          el.statusDot.classList.toggle('disconnected', !state.espConnected);
-          el.statusText.textContent = state.espConnected ? 'ESP32 verbunden' : 'Nicht verbunden';
+      function getSelectedContact() {
+        const contacts = getActiveAthlete().contacts;
+        if (contacts.length === 0) return null;
+        if (state.selectedContactId != null) {
+          const found = contacts.find(c => c.id === state.selectedContactId);
+          if (found) return found;
         }
-
-        // Schritt 1: Kalibrierung
-        const canCalibrate = (state.mode === 'demo' || state.espConnected) && !state.isCalibrating && !state.isMeasuring;
-        el.btnCalibrate.disabled = !canCalibrate;
-
-        if (state.isCalibrating) {
-          el.calPill.textContent = 'Kalibriert...';
-          el.calPill.className = 'step-pill';
-          el.calProgressWrap.classList.add('visible');
-        } else {
-          el.calProgressWrap.classList.remove('visible');
-          if (state.mode === 'live' && !state.espConnected) {
-            el.btnCalibrate.textContent = '1. Matte kalibrieren';
-            el.calPill.textContent = 'Gesperrt';
-            el.calPill.className = 'step-pill';
-            el.calHint.textContent = 'Mit XIAO ESP32-S3 WLAN verbinden (AP-Modus), um zu kalibrieren.';
-          } else if (state.isCalibrated) {
-            el.btnCalibrate.textContent = 'Neu kalibrieren';
-            el.calPill.textContent = '✓ Kalibriert';
-            el.calPill.className = 'step-pill ok';
-            el.calHint.textContent = `Nullpunkt gesetzt: Ruhe ${state.adcRest} • Schwelle ${state.adcThreshold}`;
-          } else {
-            el.btnCalibrate.textContent = '1. Matte kalibrieren';
-            el.calPill.textContent = 'Nicht kalibriert';
-            el.calPill.className = 'step-pill';
-            el.calHint.textContent = 'Matte entlasten und 12-Bit-ADC Ruhewert bestimmen.';
-          }
-        }
-
-        // Schritt 2: Aufzeichnung
-        const canMeasure = state.isCalibrated && (state.mode === 'demo' || state.espConnected);
-        el.btnToggleMeasure.disabled = !canMeasure;
-
-        if (state.isMeasuring) {
-          el.btnToggleMeasure.textContent = 'Messung stoppen';
-          el.btnToggleMeasure.className = 'btn btn-stop';
-          el.recPill.innerHTML = '<span class="pulse-dot"></span>Aufzeichnung läuft';
-          el.recPill.className = 'step-pill recording';
-          el.recHint.textContent = 'Aufzeichnung aktiv – Kontakte werden erfasst.';
-        } else {
-          el.btnToggleMeasure.textContent = '2. Messung starten';
-          el.btnToggleMeasure.className = 'btn btn-start';
-          if (!state.isCalibrated) {
-            el.recPill.textContent = 'Gesperrt';
-            el.recPill.className = 'step-pill';
-            el.recHint.textContent = 'Zuerst kalibrieren, um Messung freizuschalten.';
-          } else if (state.hasMeasuredOnce) {
-            el.recPill.textContent = 'Pausiert';
-            el.recPill.className = 'step-pill paused';
-            el.recHint.textContent = 'Messung pausiert. Zum Fortfahren erneut starten.';
-          } else {
-            el.recPill.textContent = 'Bereit';
-            el.recPill.className = 'step-pill ok';
-            el.recHint.textContent = 'Kalibriert – bereit zum Starten der Aufzeichnung.';
-          }
-        }
-
-        // Demo-Simulator
-        el.demoSimCard.classList.toggle('hidden', state.mode !== 'demo');
-        const simEnabled = state.mode === 'demo' && state.isCalibrated && state.isMeasuring;
-        el.simButtons.forEach(btn => { btn.disabled = !simEnabled; });
-        el.simLockHint.classList.toggle('hidden', simEnabled);
-
-        // Toggles
-        el.btnRefMat.classList.toggle('active', state.refBasis === 'mat');
-        el.btnRefKmp.classList.toggle('active', state.refBasis === 'kmp');
-        el.btnViewScope.classList.toggle('active', state.chartView === 'scope');
-        el.btnViewDetail.classList.toggle('active', state.chartView === 'detail');
+        return contacts[0];
+      }
+// ... existing code ...
         el.chartSubMeta.textContent = state.chartView === 'scope'
           ? 'Live-Verlauf (Oszilloskop)'
           : 'Einzelschritt-Detail (IC → TO)';
 
-        el.btnExportCsv.disabled = state.contacts.length === 0;
+        const activeContacts = getActiveAthlete().contacts;
+        const totalContactsAll = state.athletes.reduce((sum, a) => sum + a.contacts.length, 0);
+        el.btnExportCsv.disabled = activeContacts.length === 0;
+        el.btnExportAllCsv.disabled = totalContactsAll === 0;
       }
-
-      function renderCurrentStep() {
-        const contact = getSelectedContact();
-        const basisLabel = state.refBasis === 'mat' ? 'Sensormatte' : 'Kraftmessplatte';
-
-        if (!contact) {
-          el.currentStepMeta.textContent = 'Bereit für Messung';
-          el.currentMs.textContent = '--';
-          el.currentCategory.textContent = 'Keine Kategorie';
-          el.currentCategory.classList.remove('active');
-          el.refTargetText.innerHTML = `Referenz (${basisLabel}): <strong>-- ms</strong>`;
-          el.refDiffText.textContent = 'Noch kein Vergleich';
-          el.refDiffText.className = 'ref-diff neutral';
-          el.refBarFill.style.width = '0%';
-          el.refBarMarker.style.left = '55%';
-          el.refScaleMax.textContent = '450 ms';
-          el.adcMaxText.textContent = 'ADC max: --';
-          return;
-        }
-
-        const cat = CATEGORIES[contact.catKey];
-        const refVal = state.refBasis === 'mat' ? cat.refMat : cat.refKmp;
-        const diff = contact.durationMs - refVal;
-
-        el.currentStepMeta.textContent = `Schritt #${contact.id} • ${contact.time}`;
-        el.currentMs.textContent = contact.durationMs;
-        el.currentCategory.textContent = cat.label;
-        el.currentCategory.classList.add('active');
-        el.refTargetText.innerHTML = `Referenz (${basisLabel}): <strong>${refVal} ms</strong>`;
-
-        if (diff <= 0) {
-          el.refDiffText.textContent = `${diff} ms schneller als Referenz`;
-          el.refDiffText.className = 'ref-diff faster';
-        } else {
-          el.refDiffText.textContent = `+${diff} ms langsamer als Referenz`;
-          el.refDiffText.className = 'ref-diff slower';
-        }
-
-        const scaleMax = Math.max(cat.scaleMax, Math.ceil((contact.durationMs * 1.15) / 50) * 50);
-        const fillPct = Math.min(100, Math.max(2, (contact.durationMs / scaleMax) * 100));
-        const refPct = Math.min(98, Math.max(2, (refVal / scaleMax) * 100));
-
-        el.refBarFill.style.width = fillPct.toFixed(1) + '%';
-        el.refBarMarker.style.left = refPct.toFixed(1) + '%';
-        el.refScaleMax.textContent = scaleMax + ' ms';
-        el.adcMaxText.textContent = `ADC max: ${contact.adcMax}`;
-      }
-
+// ... existing code ...
       function renderKPIs() {
-        const list = state.contacts;
+        const list = getActiveAthlete().contacts;
         if (list.length === 0) {
           el.kpiLast.textContent = '--';
           el.kpiAvg.textContent = '--';
@@ -1864,9 +416,10 @@
       }
 
       function renderNormsTable() {
+        const contacts = getActiveAthlete().contacts;
         el.normsBody.innerHTML = CATEGORY_ORDER.map(key => {
           const cat = CATEGORIES[key];
-          const matches = state.contacts.filter(c => c.catKey === key);
+          const matches = contacts.filter(c => c.catKey === key);
           let sessionCell = '—';
           if (matches.length > 0) {
             const avg = Math.round(matches.reduce((s, c) => s + c.durationMs, 0) / matches.length);
@@ -1884,65 +437,24 @@
       }
 
       function renderAthleteSummary() {
-        el.summaryAthleteName.textContent = state.athleteName.trim() || 'Unbenannter Athlet';
-        el.summaryAthleteNote.textContent = state.athleteNote.trim() || 'Keine Übung / Notiz angegeben';
+        const athlete = getActiveAthlete();
+        el.summaryAthleteName.textContent = athlete.name.trim() || 'Unbenannter Athlet';
+        el.summaryAthleteNote.textContent = athlete.note.trim() || 'Keine Übung / Notiz angegeben';
         const now = new Date();
         el.summaryDate.textContent = now.toLocaleDateString('de-DE') + ' • ' +
           now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
 
-        const list = state.contacts;
+        const list = athlete.contacts;
         if (list.length === 0) {
-          el.sumCount.textContent = '0';
-          el.sumAvg.textContent = '--';
-          el.sumMin.textContent = '--';
-          el.sumDiff.textContent = '--';
-          el.catBreakdown.innerHTML = '<div class="empty-state" style="grid-column:1/-1; padding:12px;">Noch keine Kategorien gemessen.</div>';
-          return;
-        }
-
-        const durations = list.map(c => c.durationMs);
-        const avg = Math.round(durations.reduce((a, b) => a + b, 0) / durations.length);
-        const min = Math.min(...durations);
-        const diffs = list.map(c => {
-          const cat = CATEGORIES[c.catKey];
-          const refVal = state.refBasis === 'mat' ? cat.refMat : cat.refKmp;
-          return c.durationMs - refVal;
-        });
-        const avgDiff = Math.round(diffs.reduce((a, b) => a + b, 0) / diffs.length);
-
-        el.sumCount.textContent = list.length;
-        el.sumAvg.textContent = avg;
-        el.sumMin.textContent = min;
-        el.sumDiff.textContent = (avgDiff > 0 ? '+' : '') + avgDiff + ' ms';
-
-        // Kompakte Auswertung pro gemessener Kategorie
-        const cardsHtml = CATEGORY_ORDER.map(key => {
-          const matches = list.filter(c => c.catKey === key);
-          if (matches.length === 0) return '';
-          const cat = CATEGORIES[key];
-          const refVal = state.refBasis === 'mat' ? cat.refMat : cat.refKmp;
-          const catAvg = Math.round(matches.reduce((s, c) => s + c.durationMs, 0) / matches.length);
-          const catDiff = catAvg - refVal;
-          const diffColor = catDiff <= 0 ? 'var(--green-mid)' : 'var(--amber-main)';
-          return `
-            <div class="cat-mini-card">
-              <span class="cat-mini-title">${cat.label} (n=${matches.length})</span>
-              <span class="cat-mini-val">${catAvg} ms</span>
-              <span class="cat-mini-sub" style="color:${diffColor};">${catDiff > 0 ? '+' : ''}${catDiff} ms vs. Ref</span>
-            </div>
-          `;
-        }).join('');
-
-        el.catBreakdown.innerHTML = cardsHtml;
-      }
-
+// ... existing code ...
       function renderHistoryTable() {
-        if (state.contacts.length === 0) {
+        const contacts = getActiveAthlete().contacts;
+        if (contacts.length === 0) {
           el.historyBody.innerHTML = '<tr><td colspan="7" class="empty-state">Noch keine Bodenkontakte aufgezeichnet.</td></tr>';
           return;
         }
 
-        el.historyBody.innerHTML = state.contacts.map(c => {
+        el.historyBody.innerHTML = contacts.map(c => {
           const cat = CATEGORIES[c.catKey];
           const refVal = state.refBasis === 'mat' ? cat.refMat : cat.refKmp;
           const diff = c.durationMs - refVal;
@@ -1964,387 +476,83 @@
       }
 
       function renderAllData() {
+        renderAthleteSelect();
         renderCurrentStep();
         renderKPIs();
         renderNormsTable();
         renderAthleteSummary();
         renderHistoryTable();
         updateUI();
-        if (state.chartView === 'detail') {
-          drawCanvas();
-        }
-      }
-
-      /* ======================================================================
-         Canvas-Zeichenfunktionen (Oszilloskop & Einzelschritt-Detail)
-         ====================================================================== */
-      const ctx = el.canvas.getContext('2d');
-
-      function resizeCanvas() {
-        const rect = el.canvas.parentElement.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const dpr = window.devicePixelRatio || 1;
-        el.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        el.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         drawCanvas();
       }
-
-      function drawCanvas() {
-        const w = el.canvas.clientWidth;
-        const h = el.canvas.clientHeight;
-        if (!w || !h) return;
-
-        ctx.clearRect(0, 0, w, h);
-
-        const padLeft = 44;
-        const padRight = 14;
-        const padTop = 20;
-        const padBottom = 20;
-        const plotW = w - padLeft - padRight;
-        const plotH = h - padTop - padBottom;
-
-        const yMin = 0;
-        const yMax = 4095;
-        const valToY = (v) => padTop + plotH * (1 - (v - yMin) / (yMax - yMin));
-
-        // Y-Achse & Gitter (0 - 4095)
-        ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-
-        [0, 1000, 2000, 3000, 4000].forEach(tick => {
-          const y = valToY(tick);
-          ctx.strokeStyle = '#e5ece8';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([]);
-          ctx.beginPath();
-          ctx.moveTo(padLeft, y);
-          ctx.lineTo(w - padRight, y);
-          ctx.stroke();
-
-          ctx.fillStyle = '#6b7280';
-          ctx.fillText(String(tick), padLeft - 6, y);
-        });
-
-        // Rücksetz-Linie (orange gestrichelt)
-        const resetY = valToY(state.adcReset);
-        ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([3, 4]);
-        ctx.beginPath();
-        ctx.moveTo(padLeft, resetY);
-        ctx.lineTo(w - padRight, resetY);
-        ctx.stroke();
-
-        // Schwellenwert-Linie (rot gestrichelt)
-        const threshY = valToY(state.adcThreshold);
-        ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([6, 5]);
-        ctx.beginPath();
-        ctx.moveTo(padLeft, threshY);
-        ctx.lineTo(w - padRight, threshY);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (state.chartView === 'scope') {
-          drawScopeCurve(padLeft, plotW, plotH, padTop, valToY);
-        } else {
-          drawDetailCurve(padLeft, plotW, plotH, padTop, valToY);
-        }
-      }
-
-      function drawScopeCurve(padLeft, plotW, plotH, padTop, valToY) {
-        const buf = state.scopeBuffer;
-        const stepX = plotW / (buf.length - 1);
-
-        // Sanfte Füllung unter dem Signal bis zur Ruhelinie
-        const restY = valToY(state.adcRest);
-        ctx.beginPath();
-        ctx.moveTo(padLeft, restY);
-        for (let i = 0; i < buf.length; i++) {
-          ctx.lineTo(padLeft + i * stepX, valToY(buf[i]));
-        }
-        ctx.lineTo(padLeft + plotW, restY);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(22, 101, 52, 0.12)';
-        ctx.fill();
-
-        // Signallinie
-        ctx.beginPath();
-        for (let i = 0; i < buf.length; i++) {
-          const x = padLeft + i * stepX;
-          const y = valToY(buf[i]);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = '#14532d';
-        ctx.lineWidth = 2;
-        ctx.lineJoin = 'round';
-        ctx.stroke();
-      }
-
-      function drawDetailCurve(padLeft, plotW, plotH, padTop, valToY) {
-        const contact = getSelectedContact();
-        if (!contact || !contact.curve) {
-          const restY = valToY(state.adcRest);
-          ctx.strokeStyle = '#166534';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(padLeft, restY);
-          ctx.lineTo(padLeft + plotW, restY);
-          ctx.stroke();
-
-          ctx.fillStyle = '#6b7280';
-          ctx.textAlign = 'center';
-          ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-          ctx.fillText('Schritt auslösen oder im Verlauf auswählen', padLeft + plotW / 2, padTop + plotH * 0.25);
-          return;
-        }
-
-        const { points, icIdx, toIdx, durationMs } = contact.curve;
-        const stepX = plotW / (points.length - 1);
-        const icX = padLeft + icIdx * stepX;
-        const toX = padLeft + toIdx * stepX;
-
-        // Kontaktphase farblich hinterlegen
-        ctx.fillStyle = 'rgba(22, 163, 74, 0.10)';
-        ctx.fillRect(icX, padTop, toX - icX, plotH);
-
-        // Füllung unter der Kurve
-        const restY = valToY(state.adcRest);
-        ctx.beginPath();
-        ctx.moveTo(icX, restY);
-        for (let i = icIdx; i <= toIdx; i++) {
-          ctx.lineTo(padLeft + i * stepX, valToY(points[i]));
-        }
-        ctx.lineTo(toX, restY);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(22, 101, 52, 0.18)';
-        ctx.fill();
-
-        // Kurve
-        ctx.beginPath();
-        for (let i = 0; i < points.length; i++) {
-          const x = padLeft + i * stepX;
-          const y = valToY(points[i]);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = '#14532d';
-        ctx.lineWidth = 2.2;
-        ctx.lineJoin = 'round';
-        ctx.stroke();
-
-        // IC & TO Marker
-        const icY = valToY(points[icIdx]);
-        const toY = valToY(points[toIdx]);
-
-        [
-          { x: icX, y: icY, label: 'IC', color: '#16a34a', align: 'right', dx: -8 },
-          { x: toX, y: toY, label: 'TO', color: '#dc2626', align: 'left', dx: 8 }
-        ].forEach(m => {
-          ctx.fillStyle = m.color;
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-          ctx.textAlign = m.align;
-          ctx.fillText(m.label, m.x + m.dx, m.y - 10);
-        });
-
-        // Δt-Beschriftung über dem Plateau
-        ctx.fillStyle = '#14532d';
-        ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`Δt = ${durationMs} ms (Schritt #${contact.id})`, (icX + toX) / 2, padTop + 12);
-      }
-
-      /* ======================================================================
-         Echtzeit-Loop für Oszilloskop (rechts -> links)
-         ====================================================================== */
-      let lastFrameTime = 0;
-      function animationLoop(ts) {
-        if (ts - lastFrameTime >= 28) {
-          lastFrameTime = ts;
-          let nextVal = state.adcRest + (Math.random() - 0.5) * 20;
-          if (state.livePulseQueue.length > 0) {
-            nextVal = state.livePulseQueue.shift();
-          }
-          state.scopeBuffer.shift();
-          state.scopeBuffer.push(Math.round(Math.max(0, Math.min(4095, nextVal))));
-
-          if (state.chartView === 'scope' && el.tabPanels.live.classList.contains('active')) {
-            drawCanvas();
-          }
-        }
-        requestAnimationFrame(animationLoop);
-      }
-
-      /* ======================================================================
-         Tab-Wechsel Hilfsfunktion
-         ====================================================================== */
-      function switchTab(tabKey) {
-        el.tabBtns.forEach(b => {
-          const active = b.getAttribute('data-tab') === tabKey;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-        Object.keys(el.tabPanels).forEach(key => {
-          el.tabPanels[key].classList.toggle('active', key === tabKey);
-        });
-        if (tabKey === 'live') {
-          resizeCanvas();
-        } else if (tabKey === 'athlete') {
-          renderAthleteSummary();
-        }
-      }
-
-      /* ======================================================================
-         Event-Listener
-         ====================================================================== */
-      // Modus-Umschalter
-      el.btnModeDemo.addEventListener('click', () => {
-        if (state.mode === 'demo') return;
-        state.mode = 'demo';
-        state.isMeasuring = false;
-        updateUI();
-        showToast('Demo-Modus aktiviert');
+// ... existing code ...
+      // Athleten-Wechsel & Neu anlegen
+      el.selectAthlete.addEventListener('change', (e) => {
+        state.activeAthleteId = e.target.value;
+        state.selectedContactId = null;
+        state.livePulseQueue = [];
+        state.scopeBuffer.fill(state.adcRest);
+        saveToStorage();
+        renderAllData();
+        showToast(`Gewechselt zu ${getActiveAthlete().name.trim() || 'Athlet'}`);
       });
 
-      el.btnModeLive.addEventListener('click', () => {
-        if (state.mode === 'live') return;
-        state.mode = 'live';
-        state.isMeasuring = false;
-        state.isCalibrated = false;
-        updateUI();
-        showToast('Live-Modus: Warte auf XIAO ESP32-S3');
+      el.btnAddAthlete.addEventListener('click', () => {
+        const newAth = createAthleteObject(state.athletes.length + 1);
+        state.athletes.push(newAth);
+        state.activeAthleteId = newAth.id;
+        state.selectedContactId = null;
+        state.livePulseQueue = [];
+        state.scopeBuffer.fill(state.adcRest);
+        saveToStorage();
+        renderAllData();
+        el.inputAthlete.focus();
+        el.inputAthlete.select();
+        showToast(`${newAth.name} angelegt`);
       });
 
-      // Athletendaten live aktualisieren
+      // Athletendaten live aktualisieren & speichern
       el.inputAthlete.addEventListener('input', (e) => {
-        state.athleteName = e.target.value;
+        getActiveAthlete().name = e.target.value;
+        saveToStorage();
+        renderAthleteSelect();
         renderAthleteSummary();
       });
 
       el.inputNote.addEventListener('input', (e) => {
-        state.athleteNote = e.target.value;
+        getActiveAthlete().note = e.target.value;
+        saveToStorage();
         renderAthleteSummary();
       });
 
-      // Tabs
-      el.tabBtns.forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      // Modal-Buttons
+      el.btnConfirmCancel.addEventListener('click', closeConfirmModal);
+      el.confirmModal.addEventListener('click', (e) => {
+        if (e.target === el.confirmModal) closeConfirmModal();
       });
-
-      // Schritt 1: Kalibrierung (~1.5 s im Demo-Modus)
-      el.btnCalibrate.addEventListener('click', () => {
-        if (state.mode === 'live' && !state.espConnected) return;
-        if (state.isCalibrating) return;
-
-        state.isCalibrating = true;
-        el.calProgressBar.style.width = '0%';
-        updateUI();
-
-        const duration = 1500;
-        const start = performance.now();
-
-        const timer = setInterval(() => {
-          const elapsed = performance.now() - start;
-          const pct = Math.min(100, (elapsed / duration) * 100);
-          el.calProgressBar.style.width = pct + '%';
-          el.btnCalibrate.textContent = `Kalibriere... (${Math.round(pct)}%)`;
-          el.calHint.textContent = 'Matte nicht betreten – 12-Bit ADC Ruhewert wird ermittelt...';
-
-          if (elapsed >= duration) {
-            clearInterval(timer);
-            state.isCalibrating = false;
-            state.isCalibrated = true;
-            state.adcRest = Math.round(1860 + Math.random() * 20);
-            state.adcThreshold = state.adcRest + 200;
-            state.adcReset = state.adcRest + 120;
-            state.scopeBuffer.fill(state.adcRest);
-            updateUI();
-            drawCanvas();
-            showToast(`Kalibriert (Ruhe: ${state.adcRest} ADC)`);
-          }
-        }, 45);
+      el.btnConfirmOk.addEventListener('click', () => {
+        const fn = pendingConfirmAction;
+        closeConfirmModal();
+        if (typeof fn === 'function') fn();
       });
-
-      // Schritt 2: Start / Stopp
-      el.btnToggleMeasure.addEventListener('click', () => {
-        if (!state.isCalibrated) return;
-        state.isMeasuring = !state.isMeasuring;
-        if (state.isMeasuring) {
-          state.hasMeasuredOnce = true;
-          showToast('Messung gestartet');
-        } else {
-          showToast('Messung gestoppt');
-        }
-        updateUI();
-      });
-
-      // Referenz-Basis
-      el.btnRefMat.addEventListener('click', () => {
-        state.refBasis = 'mat';
-        renderAllData();
-      });
-
-      el.btnRefKmp.addEventListener('click', () => {
-        state.refBasis = 'kmp';
-        renderAllData();
-      });
-
-      // Kurvenansicht (Oszilloskop vs. Einzelschritt)
-      el.btnViewScope.addEventListener('click', () => {
-        state.chartView = 'scope';
-        updateUI();
-        drawCanvas();
-      });
-
-      el.btnViewDetail.addEventListener('click', () => {
-        state.chartView = 'detail';
-        updateUI();
-        drawCanvas();
-      });
-
-      // Demo-Simulator Buttons
-      el.simButtons.forEach(btn => {
-        btn.addEventListener('click', () => triggerSimulatedStep(btn.getAttribute('data-type')));
-      });
-
-      // Klick im Verlauf -> Einzelschritt-Detail öffnen
-      el.historyBody.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-view-id]');
-        const row = e.target.closest('tr[data-contact-id]');
-        const idAttr = btn ? btn.getAttribute('data-view-id') : (row ? row.getAttribute('data-contact-id') : null);
-        if (!idAttr) return;
-
-        state.selectedContactId = Number(idAttr);
-        state.chartView = 'detail';
-        switchTab('live');
-        renderAllData();
-        showToast(`Einzelschritt #${state.selectedContactId} geladen`);
-      });
-
-      // CSV-Export (UTF-8 BOM, Semikolon-getrennt für deutsches Excel)
+// ... existing code ...
+      // CSV-Export (Aktueller Athlet – UTF-8 BOM, Semikolon-getrennt)
       el.btnExportCsv.addEventListener('click', () => {
-        if (state.contacts.length === 0) return;
-        const athlete = state.athleteName.trim() || 'Unbenannter Athlet';
-        const note = state.athleteNote.trim() || '-';
-        const safeName = athlete.toLowerCase().replace(/[^a-z0-9äöüß]+/gi, '_').replace(/^_|_$/g, '') || 'athlet';
+        const ath = getActiveAthlete();
+        if (ath.contacts.length === 0) return;
+        const athleteName = ath.name.trim() || 'Unbenannter Athlet';
+        const note = ath.note.trim() || '-';
+        const safeName = athleteName.toLowerCase().replace(/[^a-z0-9äöüß]+/gi, '_').replace(/^_|_$/g, '') || 'athlet';
         const dateFile = new Date().toISOString().slice(0, 10);
 
-        const header = 'Spieler;Notiz;Datum;Nr;Uhrzeit;Bewegungstyp;Dauer_ms;Referenz_Sensormatte_ms;Referenz_KMP_ms;Differenz_ms;ADC_Max\n';
-        const rows = [...state.contacts]
+        const header = 'Athlet;Notiz;Datum;Nr;Uhrzeit;Bewegungstyp;Dauer_ms;Referenz_Sensormatte_ms;Referenz_KMP_ms;Differenz_ms;ADC_Max\n';
+        const rows = [...ath.contacts]
           .reverse()
           .map(c => {
             const cat = CATEGORIES[c.catKey];
             const refActive = state.refBasis === 'mat' ? cat.refMat : cat.refKmp;
             const diff = c.durationMs - refActive;
-            return `"${athlete}";"${note}";${c.dateStr};${c.id};${c.time};"${cat.tableName}";${c.durationMs};${cat.refMat};${cat.refKmp};${diff};${c.adcMax}`;
+            return `"${athleteName}";"${note}";${c.dateStr};${c.id};${c.time};"${cat.tableName}";${c.durationMs};${cat.refMat};${cat.refKmp};${diff};${c.adcMax}`;
           })
           .join('\n');
 
@@ -2357,17 +565,92 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('CSV-Datei exportiert');
+        showToast('CSV (Aktueller Athlet) exportiert');
       });
 
-      // Session zurücksetzen
-      el.btnReset.addEventListener('click', () => {
-        state.contacts = [];
-        state.selectedContactId = null;
-        state.livePulseQueue = [];
-        state.scopeBuffer.fill(state.adcRest);
-        renderAllData();
-        showToast('Session zurückgesetzt');
+      // Gesamt-CSV-Export (Alle Athleten in einer Datei)
+      el.btnExportAllCsv.addEventListener('click', () => {
+        const allRows = [];
+        state.athletes.forEach(ath => {
+          const athleteName = ath.name.trim() || 'Unbenannter Athlet';
+          const note = ath.note.trim() || '-';
+          [...ath.contacts].reverse().forEach(c => {
+            const cat = CATEGORIES[c.catKey];
+            const refActive = state.refBasis === 'mat' ? cat.refMat : cat.refKmp;
+            const diff = c.durationMs - refActive;
+            allRows.push(`"${athleteName}";"${note}";${c.dateStr};${c.id};${c.time};"${cat.tableName}";${c.durationMs};${cat.refMat};${cat.refKmp};${diff};${c.adcMax}`);
+          });
+        });
+
+        if (allRows.length === 0) return;
+        const dateFile = new Date().toISOString().slice(0, 10);
+        const header = 'Athlet;Notiz;Datum;Nr;Uhrzeit;Bewegungstyp;Dauer_ms;Referenz_Sensormatte_ms;Referenz_KMP_ms;Differenz_ms;ADC_Max\n';
+        const blob = new Blob(['\uFEFF' + header + allRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `badminton_alle_athleten_${dateFile}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Gesamt-CSV (Alle Athleten) exportiert');
+      });
+
+      // Aktuellen Athleten löschen (bzw. Session leeren, falls letzter Athlet)
+      el.btnDeleteAthlete.addEventListener('click', () => {
+        const ath = getActiveAthlete();
+        const name = ath.name.trim() || 'Unbenannter Athlet';
+
+        if (state.athletes.length > 1) {
+          openConfirmModal(
+            'Athlet löschen?',
+            `Möchtest du "${name}" und alle ${ath.contacts.length} gespeicherten Schritte endgültig entfernen?`,
+            () => {
+              state.athletes = state.athletes.filter(a => a.id !== ath.id);
+              state.activeAthleteId = state.athletes[0].id;
+              state.selectedContactId = null;
+              state.livePulseQueue = [];
+              state.scopeBuffer.fill(state.adcRest);
+              saveToStorage();
+              renderAllData();
+              showToast(`"${name}" gelöscht`);
+            }
+          );
+        } else {
+          openConfirmModal(
+            'Session leeren?',
+            `Möchtest du alle ${ath.contacts.length} Schritte von "${name}" löschen?`,
+            () => {
+              ath.contacts = [];
+              state.selectedContactId = null;
+              state.livePulseQueue = [];
+              state.scopeBuffer.fill(state.adcRest);
+              saveToStorage();
+              renderAllData();
+              showToast('Session geleert');
+            }
+          );
+        }
+      });
+
+      // Alle Daten zurücksetzen (mit Sicherheitsabfrage)
+      el.btnResetAll.addEventListener('click', () => {
+        openConfirmModal(
+          'Alle Daten zurücksetzen?',
+          `Es werden alle ${state.athletes.length} Athleten und sämtliche aufgezeichneten Messdaten unwiderruflich gelöscht.`,
+          () => {
+            const first = createAthleteObject(1);
+            state.athletes = [first];
+            state.activeAthleteId = first.id;
+            state.selectedContactId = null;
+            state.livePulseQueue = [];
+            state.scopeBuffer.fill(state.adcRest);
+            saveToStorage();
+            renderAllData();
+            showToast('Alle Daten zurückgesetzt');
+          }
+        );
       });
 
       /* ======================================================================
@@ -2375,6 +658,7 @@
          ====================================================================== */
       window.addEventListener('resize', resizeCanvas);
       window.addEventListener('load', () => {
+        loadFromStorage();
         resizeCanvas();
         renderAllData();
         requestAnimationFrame(animationLoop);
